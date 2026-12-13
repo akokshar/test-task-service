@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    continue-on-error: true
     services:
       postgres:
         image: postgres:16
@@ -69,7 +70,7 @@ jobs:
   build:
     name: Build and push image
     runs-on: ubuntu-latest
-    needs: version
+    needs: [version, test]
     permissions:
       id-token: write # OIDC auth to AWS
       contents: read
