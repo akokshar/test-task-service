@@ -32,6 +32,40 @@ jobs:
           echo "sha_short=${sha_short}" >> "$GITHUB_OUTPUT"
           echo "Version: ${version} (${sha_short})" >> "$GITHUB_STEP_SUMMARY"
 
+  test:
+    name: Go tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gobuff_realworld_example_app_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GO_ENV: test
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/gobuff_realworld_example_app_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Load schema
+        run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/schema.sql
+
+      - name: Run tests
+        run: go test -v ./...
+
   build:
     name: Build and push image
     runs-on: ubuntu-latest
