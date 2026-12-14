@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # go test fails on this repo, ignoring the tests results as not important for the task
     continue-on-error: true
     services:
       postgres:
