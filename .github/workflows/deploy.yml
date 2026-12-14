@@ -1,0 +1,47 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (image tag) to deploy, e.g. 0.1.42"
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "Version (image tag) to deploy, e.g. 0.1.42"
+        required: true
+        type: string
+    secrets:
+      GITOPS_REPO_TOKEN:
+        required: true
+      ARGOCD_CI_TOKEN:
+        required: true
+
+run-name: "Deploy test-task-service ${{ inputs.version }}"
+
+jobs:
+  deploy:
+    name: Update gitops
+    uses: akokshar/test-task-gitops/.github/workflows/deploy.yml@main
+    # The called workflow requests contents: write; a caller must grant at least that.
+    permissions:
+      contents: write
+    with:
+      service_name: test-task-service
+      version: ${{ inputs.version }}
+    secrets:
+      GITOPS_TOKEN: ${{ secrets.GITOPS_REPO_TOKEN }}
+
+  app-status:
+    name: Sync ArgoCD app
+    needs: deploy
+    uses: akokshar/test-task-gitops/.github/workflows/app-status.yml@main
+    permissions:
+      contents: read
+    with:
+      app-name: services-test-task-service
+      sync: "true"
+    secrets:
+      ARGOCD_CI_TOKEN: ${{ secrets.ARGOCD_CI_TOKEN }}

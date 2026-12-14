@@ -107,3 +107,14 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy
+    needs: [version, build]
+    uses: ./.github/workflows/deploy.yml
+    # deploy.yml calls the gitops deploy workflow, which requests contents: write.
+    permissions:
+      contents: write
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
